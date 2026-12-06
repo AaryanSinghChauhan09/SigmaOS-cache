@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# sigmaos-cache — cache manager for SigmaOS.
+# Sizes and cleans user/app caches: ~/.cache, pacman cache, journal, thumbs.
+# Inspired by bleachbit and GNOME Disks cleanup.
+#
+# Commands:
+#   sigmaos-cache                Report cache sizes (top offenders)
+#   sigmaos-cache top [N]        Top N largest cache dirs
+#   sigmaos-cache clean [WHAT]   Clean: user|pacman|journal|thumbs|all
+#                                 (user/all need --apply)
+#   -h, --help                   Show this help
+#
+# Exit code: 0 ok, 1 usage.
+
+set -u
+PROG="sigmaos-cache"
+SUDO="${SIGMAOS_SUDO:-sudo}"
+APPLY=0
+
+usage() {
+    cat <<EOF
+Usage: $PROG [command] [--apply]
+
+  (none)          Report cache sizes — top offenders in ~/.cache
+  top [N]         Top N largest dirs under ~/.cache (default 15)
+  clean WHAT      Clean a cache category:
+                    user     ~/.cache contents (DESTRUCTIVE — needs --apply)
+                    pacman   old package versions via paccache (needs --apply)
+                    journal  vacuum journal to 500M (needs --apply)
+                    thumbs   ~/.cache/thumbnails (needs --apply)
+                    all      everything above
+  -h, --help      Show this help
+
+Report commands never delete anything.
+EOF
+}
+
+cmd_report() {
+    echo "== ~/.cache top consumers =="
+    du -sh "$HOME/.cache"/* 2>/dev/null | sort -rh | head -15
+    echo
+    echo "== System caches =="
+    [[ -d /var/cache/pacman/pkg ]] && du -sh /var/cache/pacman/pkg 2>/dev/null | sed 's/^/  pacman: /'
+    command -v journalctl >/dev/null && journalctl --disk-usage 2>/dev/null | sed 's/^/  journal: /'
+}
+
+cmd_top() {
+    local n="${1:-15}"
+    [[ "$n" =~ ^[0-9]+$ ]] || n=15
+    du -sh "$HOME/.cache"/* 2>/dev/null | sort -rh | head -"$n"
+}
+
+need_apply() { [[ $APPLY -eq 1 ]] || { echo "$PROG: pass --apply to delete" >&2; return 1; }; }
+
+cmd_clean() {
+    local what="${1:-all}"
+    case "$what" in
+        user)
+            need_apply || return 1
+            find "$HOME/.cache" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null
+            echo "~/.cache cleared"
+            ;;
+        pacman)
+            need_apply || return 1
+            command -v paccache >/dev/null || { echo "$PROG: paccache missing"; return 2; }
+            "$SUDO" paccache -r -k3
+            ;;
+        journal)
+            need_apply || return 1
+            command -v journalctl >/dev/null || { echo "$PROG: journalctl missing"; return 2; }
+            "$SUDO" journalctl --vacuum-size=500M
+            ;;
+        thumbs)
+            need_apply || return 1
+            rm -rf "$HOME/.cache/thumbnails" && echo "thumbnails cleared"
+            ;;
+        all)
+            need_apply || return 1
+            cmd_clean user; cmd_clean thumbs
+            cmd_clean pacman; cmd_clean journal
+            ;;
+        *) echo "Usage: $PROG clean user|pacman|journal|thumbs|all" >&2; return 1 ;;
+    esac
+}
+
+ARGS=()
+for a in "$@"; do
+    case "$a" in
+        --apply) APPLY=1 ;;
+        -h|--help) usage; exit 0 ;;
+        *) ARGS+=("$a") ;;
+    esac
+done
+set -- "${ARGS[@]:-}"
+case "${1:-report}" in
+    ""|report) cmd_report ;;
+    top)       shift; cmd_top "$@" ;;
+    clean)     shift; cmd_clean "$@" ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
