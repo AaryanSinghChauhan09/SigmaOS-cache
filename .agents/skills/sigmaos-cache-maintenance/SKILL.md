@@ -1,6 +1,6 @@
 ---
 name: sigmaos-cache-maintenance
-description: Maintain SigmaOS-cache (sigmaos): Cache manager — ~/.cache/pacman/journal/thumbs size report and --apply-gated cleaning.
+description: "Maintain SigmaOS-cache (sigmaos): Cache manager — ~/.cache/pacman/journal/thumbs size report and --apply-gated cleaning."
 ---
 
 # SigmaOS-cache Maintenance & Parity Skill
