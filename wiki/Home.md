@@ -4,7 +4,7 @@ Cache manager — ~/.cache/pacman/journal/thumbs size report and --apply-gated c
 
 ## Overview
 
-`SigmaOS-cache` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-cache` — Cache manager — ~/.cache/pacman/journal/thumbs size report and --apply-gated cleaning. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, tested code, and SigmaOS identity only.
 
