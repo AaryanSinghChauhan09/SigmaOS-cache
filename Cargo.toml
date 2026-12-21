@@ -3,7 +3,7 @@ name = "sigmaos-cache"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "Cache manager â ~/.cache/pacman/journal/thumbs size report and --apply-gated cleaning."
+description = "Cache manager — ~/.cache/pacman/journal/thumbs size report and --apply-gated cleaning."
 [[bin]]
 name = "sigmaos-cache"
 path = "src/main.rs"
