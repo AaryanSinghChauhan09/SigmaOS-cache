@@ -20,7 +20,7 @@ Use this skill whenever modifying `SigmaOS-cache` code, tests, manifests, or doc
 | **Language** | rust |
 | **License** | GPL-3.0-or-later |
 | **Tier** | Tier 2 |
-| **Provides** | "sigmacachemanager2", "sigmacache" |
+| **Provides** | "cache_management" |
 | **Depends on** | None declared |
 
 ## 2. Current Status
